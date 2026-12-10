@@ -2,9 +2,9 @@
 
  🏭 MediKit 
 
-**병원 맞춤형 의료 키트 피킹·포장 공정을 Unity에서 재현하는 시뮬레이션**
+**병원 맞춤형 의료 키트 피킹 · 포장 공정을 Unity에서 재현하는 시뮬레이션**
 
-주문 CSV를 읽어 키트를 만들고, 로봇이 구성품을 담아 검사·포장·라벨·하역까지 한 셀 안에서 처리합니다.
+주문 CSV를 읽어 키트를 만들고, 로봇이 구성품을 담아 검사 · 포장 · 라벨 · 하역까지 한 셀 안에서 처리합니다.
 
 </div>
 
@@ -197,12 +197,31 @@
 </p>
 
 <p align="center">
-  <img src="docs/CLASS_DIAGRAM.png" alt="클래스 다이어그램" width="100%" />
+  <a href="docs/CLASS_DIAGRAM.png"><img src="docs/CLASS_DIAGRAM.png" alt="클래스 다이어그램" width="100%" /></a>
 </p>
+<p align="center"><sub>클래스 다이어그램은 글자가 작습니다. 그림을 누르면 원본 크기로 열립니다.</sub></p>
 
-<p align="center">
-  <img src="docs/Topic.png" alt="ROS 2 토픽 설계" width="100%" />
-</p>
+**ROS 2 토픽 설계** (팀 문서 「AURIX ROS2 토픽 설계 V3」 기준)
+
+<table>
+<thead>
+<tr><th align="left">장비</th><th align="left">구분</th><th align="left">토픽</th><th align="left">메시지 타입</th><th align="left">보내는 쪽 → 받는 쪽</th><th align="left">주기</th><th align="left">용도</th></tr>
+</thead>
+<tbody><tr><td align="left">로봇암 A</td><td align="left">목표</td><td align="left"><code>/arm_a/goal</code></td><td align="left">std_msgs/String (JSON)</td><td align="left">RosArmMover(Unity) → arm_commander</td><td align="left">이동 지시마다</td><td align="left">갈 자세 이름 (예: SHELF_A1, SLOT_2)</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 A</td><td align="left">명령</td><td align="left"><code>/arm_a/joint_command</code></td><td align="left">sensor_msgs/JointState</td><td align="left">arm_commander → RosArmTarget(Unity)</td><td align="left">실제 시간 20Hz, 이동 중</td><td align="left">목표 관절 각도 6개 (rad), FR-17</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 A</td><td align="left">상태</td><td align="left"><code>/arm_a/joint_states</code></td><td align="left">sensor_msgs/JointState</td><td align="left">JointStatePublisher(Unity) → arm_commander</td><td align="left">실제 시간 20Hz, 항상</td><td align="left">현재 관절 각도 6개 (rad), FR-18</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 A</td><td align="left">결과</td><td align="left"><code>/arm_a/result</code></td><td align="left">std_msgs/String (JSON)</td><td align="left">arm_commander → RosArmMover(Unity)</td><td align="left">도착 · 실패 시</td><td align="left">arrived 또는 timeout</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 B</td><td align="left">목표</td><td align="left"><code>/arm_b/goal</code></td><td align="left">std_msgs/String (JSON)</td><td align="left">RosArmMover(Unity) → arm_commander</td><td align="left">이동 지시마다</td><td align="left">갈 자세 이름 (예: LID_SUPPLY, LID_PLACE)</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 B</td><td align="left">명령</td><td align="left"><code>/arm_b/joint_command</code></td><td align="left">sensor_msgs/JointState</td><td align="left">arm_commander → RosArmTarget(Unity)</td><td align="left">실제 시간 20Hz, 이동 중</td><td align="left">목표 관절 각도 (rad)</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 B</td><td align="left">상태</td><td align="left"><code>/arm_b/joint_states</code></td><td align="left">sensor_msgs/JointState</td><td align="left">JointStatePublisher(Unity) → arm_commander</td><td align="left">실제 시간 20Hz, 항상</td><td align="left">현재 관절 각도 (rad)</td></tr></tbody>
+<tbody><tr><td align="left">로봇암 B</td><td align="left">결과</td><td align="left"><code>/arm_b/result</code></td><td align="left">std_msgs/String (JSON)</td><td align="left">arm_commander → RosArmMover(Unity)</td><td align="left">도착 · 실패 시</td><td align="left">arrived 또는 timeout</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">목표</td><td align="left"><code>/agv/goal</code></td><td align="left">geometry_msgs/PoseStamped</td><td align="left">RosDriveMover(Unity) → agv_driver</td><td align="left">경로점마다</td><td align="left">다음 경로점의 위치 · 방향</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">명령</td><td align="left"><code>/agv/cmd_vel</code></td><td align="left">geometry_msgs/Twist</td><td align="left">agv_driver → RosDriveMover(Unity)</td><td align="left">실제 시간 20Hz, 이동 중</td><td align="left">전진 속도(m/s) · 회전 속도(rad/s)</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">상태</td><td align="left"><code>/agv/odom</code></td><td align="left">nav_msgs/Odometry</td><td align="left">AgvOdomPublisher(Unity) → agv_driver</td><td align="left">실제 시간 20Hz, 항상</td><td align="left">현재 위치 · 방향 · 속도</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">결과</td><td align="left"><code>/agv/result</code></td><td align="left">std_msgs/String (JSON)</td><td align="left">agv_driver → RosDriveMover(Unity)</td><td align="left">도착 · 실패 시</td><td align="left">arrived 또는 timeout</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">정지</td><td align="left"><code>/agv/stop</code></td><td align="left">std_msgs/Bool</td><td align="left">RosDriveMover(Unity) → agv_driver</td><td align="left">정지 · 재개 시</td><td align="left">true = 즉시 정지 (대시보드 비상정지, Fault), false = 재개. LIMO 실물 안전용</td></tr></tbody>
+<tbody><tr><td align="left">하역 AGV</td><td align="left">센서 (선택)</td><td align="left"><code>/agv/scan</code></td><td align="left">sensor_msgs/LaserScan</td><td align="left">AgvScanPublisher(Unity) 또는 LIMO 라이다 → agv_driver</td><td align="left">실제 시간 10Hz</td><td align="left">앞쪽 0.3m 안에 물체가 있으면 멈춤. 시뮬레이션과 실물이 같은 안전 로직을 씀</td></tr></tbody>
+</table>
 
 </details>
 
